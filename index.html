@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Game of Life v2.0</title>
+<style>
+:root{--p:#7F77DD;--pd:#534AB7;--pm:#AFA9EC;--bg:#0f0e1a;--s1:#1a1828;--s2:#231f38;--bd:rgba(127,119,221,0.22);--tx:#f0eeff;--tm:#9990cc;--gr:#1D9E75;--rd:#E24B4A;--am:#EF9F27;--bl:#378ADD}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100vh;background:var(--bg);color:var(--tx);font-family:-apple-system,'SF Pro Display',system-ui,sans-serif;font-size:15px}
+.app{max-width:430px;margin:0 auto;padding:12px 12px 90px}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 0 8px}
+.hdr h1{font-size:19px;font-weight:600}
+.hdr-right{display:flex;gap:8px}
+.icon-btn{background:var(--s2);border:1px solid var(--bd);border-radius:10px;color:var(--tx);font-size:16px;padding:6px 10px;cursor:pointer;font-family:inherit}
+
+/* BALANCE */
+.bal-card{background:var(--s2);border:1px solid var(--bd);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.bal-top{display:flex;align-items:flex-start;justify-content:space-between}
+.bal-label{font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.bal-val{font-size:38px;font-weight:700;color:var(--p);line-height:1;cursor:pointer;border-bottom:1px dashed rgba(127,119,221,0.3)}
+.bal-edit-row{display:none;gap:6px;margin-top:8px;align-items:center}
+.bal-edit-row.show{display:flex}
+.bal-input{background:var(--bg);border:1px solid var(--p);border-radius:9px;padding:7px 10px;color:var(--p);font-size:18px;font-weight:600;width:110px;outline:none;font-family:inherit;text-align:center}
+.bal-save{background:var(--pd);border:none;border-radius:9px;color:#fff;padding:7px 14px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500}
+.bal-meta{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.bal-meta span{font-size:11px;color:var(--tm)}
+.bal-meta strong{color:var(--tx)}
+
+/* LEVEL BAR */
+.lvl-section{margin-bottom:12px}
+.lvl-header{display:flex;justify-content:space-between;font-size:11px;color:var(--tm);margin-bottom:5px}
+.lvl-header span:last-child{color:var(--p);font-weight:500}
+.lvl-bg{background:var(--s2);border-radius:20px;height:9px;overflow:hidden;border:1px solid var(--bd)}
+.lvl-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--pd),var(--p));transition:width .5s ease}
+.lvl-next{font-size:11px;color:var(--tm);margin-top:5px;text-align:right}
+.lvl-next span{color:var(--am)}
+
+/* TABS */
+.tabs{display:flex;gap:5px;margin-bottom:12px;background:var(--s1);border-radius:13px;padding:3px}
+.tab{flex:1;padding:8px 4px;border-radius:10px;border:none;background:transparent;color:var(--tm);font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+.tab.active{background:var(--pd);color:#fff;font-weight:500}
+
+/* SEARCH + FILTER BAR */
+.search-row{display:flex;gap:7px;margin-bottom:10px;align-items:center}
+.search-input{flex:1;background:var(--s1);border:1px solid var(--bd);border-radius:11px;padding:9px 12px;color:var(--tx);font-size:13px;outline:none;font-family:inherit}
+.search-input::placeholder{color:var(--tm)}
+.sort-btn{background:var(--s2);border:1px solid var(--bd);border-radius:11px;color:var(--tm);font-size:12px;padding:8px 10px;cursor:pointer;font-family:inherit;white-space:nowrap}
+
+.filter-row{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.chip{background:var(--s2);border:1px solid var(--bd);border-radius:20px;color:var(--tm);font-size:12px;padding:5px 12px;cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
+.chip.active{background:rgba(127,119,221,0.25);border-color:var(--p);color:var(--p)}
+
+/* TODAY MODE */
+.today-mode{background:rgba(83,74,183,0.18);border:1px solid rgba(127,119,221,0.35);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.today-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.today-title{font-size:14px;font-weight:500}
+.today-sub{font-size:11px;color:var(--tm)}
+.today-add-btn{background:var(--pd);border:none;border-radius:8px;color:#fff;font-size:12px;padding:5px 12px;cursor:pointer;font-family:inherit}
+.today-tasks{display:flex;flex-direction:column;gap:6px}
+.today-task{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:10px;padding:10px 12px}
+.today-task .task-name{font-size:13px}
+.today-remove{color:var(--tm);font-size:16px;cursor:pointer;opacity:.5;margin-left:auto}
+.today-remove:hover{opacity:1;color:var(--rd)}
+.today-empty{font-size:12px;color:var(--tm);text-align:center;padding:8px 0}
+
+/* WEEKLY GOALS */
+.week-section{background:var(--s2);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.week-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.week-title{font-size:14px;font-weight:500}
+.week-bonus{font-size:11px;color:var(--am)}
+.week-goals{display:flex;flex-direction:column;gap:7px}
+.week-goal{display:flex;align-items:center;gap:10px}
+.week-goal .checkbox{width:20px;height:20px;border-radius:6px}
+.week-goal-name{flex:1;font-size:13px}
+.week-goal-pts{font-size:11px;color:var(--am);background:rgba(239,159,39,0.15);padding:2px 8px;border-radius:20px}
+.week-goal-del{color:var(--tm);font-size:16px;cursor:pointer;opacity:.45}
+.week-add-row{display:flex;gap:6px;margin-top:10px}
+
+/* SECTIONS */
+.section{margin-bottom:10px}
+.sec-hdr{display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--s2);border-radius:13px 13px 0 0;border:1px solid var(--bd);border-bottom:none;cursor:pointer;user-select:none}
+.sec-hdr.closed{border-radius:13px;border-bottom:1px solid var(--bd)}
+.sec-pin{font-size:13px;cursor:pointer;opacity:.5;flex-shrink:0}
+.sec-pin.pinned{opacity:1}
+.sec-title{font-size:13px;font-weight:500;flex:1}
+.sec-meta{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.sec-left{font-size:11px;color:var(--am)}
+.sec-done{font-size:11px;color:var(--gr)}
+.sec-cnt{font-size:11px;color:var(--tm)}
+.sec-arrow{color:var(--tm);font-size:10px;transition:transform .2s}
+.sec-arrow.open{transform:rotate(90deg)}
+
+.tasks{border:1px solid var(--bd);border-top:none;border-radius:0 0 13px 13px;overflow:hidden}
+.task-item{display:flex;align-items:center;gap:9px;padding:11px 13px;background:var(--s1);border-bottom:1px solid rgba(127,119,221,0.08);transition:background .15s;position:relative}
+.task-item:last-child{border-bottom:none}
+.task-item.done{opacity:.38}
+.task-item.done .task-name{text-decoration:line-through}
+.task-item.pinned-task{background:rgba(83,74,183,0.12)}
+
+.checkbox{width:21px;height:21px;border-radius:7px;border:1.5px solid var(--p);background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.checkbox.checked{background:var(--p);border-color:var(--p)}
+.checkbox.checked::after{content:'';display:block;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translate(-1px,-1px)}
+
+.task-name{flex:1;font-size:13px;line-height:1.35}
+.task-tags{display:flex;gap:4px;flex-shrink:0}
+.tag{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:500}
+.tag-urgent{background:rgba(226,75,74,0.18);color:var(--rd)}
+.tag-repeat{background:rgba(55,138,221,0.18);color:var(--bl)}
+.tag-long{background:rgba(239,159,39,0.18);color:var(--am)}
+.tag-easy{background:rgba(29,158,117,0.18);color:var(--gr)}
+.task-pts-badge{font-size:11px;color:var(--pm);background:rgba(127,119,221,0.14);padding:2px 8px;border-radius:20px;flex-shrink:0;white-space:nowrap}
+.task-actions{display:flex;gap:4px;flex-shrink:0}
+.task-pin-btn{color:var(--tm);font-size:13px;cursor:pointer;opacity:.35}
+.task-pin-btn.active{opacity:1;color:var(--am)}
+.task-del{color:var(--tm);font-size:18px;cursor:pointer;opacity:.3;line-height:1}
+.task-del:hover{opacity:1;color:var(--rd)}
+
+.task-edit-row{display:none;gap:6px;padding:8px 13px;background:var(--s2);border-bottom:1px solid rgba(127,119,221,0.08);align-items:center}
+.task-edit-row.show{display:flex}
+
+.add-row{display:flex;gap:5px;padding:9px 11px;background:var(--s1);border-top:1px dashed rgba(127,119,221,0.16)}
+.add-input{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:7px 9px;color:var(--tx);font-size:13px;font-family:inherit;outline:none}
+.add-input::placeholder{color:var(--tm)}
+.pts-input{width:50px;background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:7px 5px;color:var(--p);font-size:13px;text-align:center;outline:none;font-family:inherit}
+.tag-select{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:7px 5px;color:var(--tm);font-size:12px;outline:none;font-family:inherit;width:68px}
+.add-btn{background:var(--pd);border:none;border-radius:9px;color:#fff;font-size:17px;padding:0 11px;cursor:pointer;flex-shrink:0;font-family:inherit}
+
+/* REWARDS */
+.rew-tier-hdr{font-size:11px;color:var(--tm);padding:10px 4px 5px;font-weight:500;letter-spacing:.3px;text-transform:uppercase}
+.rew-item{display:flex;align-items:center;gap:9px;padding:12px 13px;background:var(--s1);border:1px solid var(--bd);border-radius:11px;margin-bottom:7px}
+.rew-cost{font-size:12px;color:var(--pm);background:rgba(127,119,221,0.13);padding:3px 9px;border-radius:20px;flex-shrink:0;white-space:nowrap;cursor:pointer}
+.rew-cost:hover{background:rgba(127,119,221,0.25)}
+.rew-name{flex:1;font-size:13px}
+.rew-name-input{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:5px 8px;color:var(--tx);font-size:13px;outline:none;font-family:inherit}
+.rew-cost-input{width:60px;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:5px 6px;color:var(--p);font-size:13px;text-align:center;outline:none;font-family:inherit}
+.spend-btn{background:var(--pd);border:1px solid var(--p);color:#fff;font-size:12px;padding:5px 12px;border-radius:8px;cursor:pointer;flex-shrink:0;font-family:inherit;font-weight:500}
+.spend-btn:disabled{opacity:.2;cursor:not-allowed}
+.rew-save-btn{background:var(--gr);border:none;border-radius:8px;color:#fff;font-size:12px;padding:5px 10px;cursor:pointer;font-family:inherit}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.stat-card{background:var(--s1);border:1px solid var(--bd);border-radius:13px;padding:13px}
+.stat-label{font-size:10px;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.stat-value{font-size:20px;font-weight:600}
+.stat-value.pu{color:var(--p)}.stat-value.gr{color:var(--gr)}.stat-value.am{color:var(--am)}
+.stat-sub{font-size:10px;color:var(--tm);margin-top:3px}
+.prog-section{background:var(--s1);border:1px solid var(--bd);border-radius:13px;padding:14px;margin-bottom:9px}
+.prog-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px}
+.prog-label span:last-child{color:var(--p);font-weight:500}
+.prog-bg{background:var(--s2);border-radius:20px;height:7px;overflow:hidden}
+.prog-fill{height:100%;border-radius:20px;background:var(--p);transition:width .4s}
+.prog-list{margin-top:13px;display:flex;flex-direction:column;gap:9px}
+.prog-row{display:flex;align-items:center;gap:9px}
+.prog-emoji{font-size:13px;width:18px;text-align:center}
+.prog-name{font-size:11px;color:var(--tm);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog-bar{flex:2;background:var(--s2);border-radius:20px;height:4px;overflow:hidden}
+.prog-bar-f{height:100%;border-radius:20px;background:var(--p);transition:width .4s}
+.prog-pct{font-size:10px;color:var(--tm);width:30px;text-align:right;flex-shrink:0}
+
+/* MISC */
+.new-sec-row{display:flex;gap:7px;margin-top:10px}
+.new-sec-input{flex:1;background:var(--s1);border:1px solid var(--bd);border-radius:11px;padding:9px 11px;color:var(--tx);font-size:13px;outline:none;font-family:inherit}
+.new-sec-btn{background:var(--s2);border:1px solid var(--p);border-radius:11px;color:var(--p);font-size:12px;padding:0 13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.add-rew-row{display:flex;gap:5px;margin-top:9px;background:var(--s1);border:1px solid var(--bd);border-radius:11px;padding:9px 11px}
+
+.undo-bar{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid rgba(239,159,39,0.3);border-radius:11px;padding:9px 13px;margin-bottom:10px}
+.undo-bar.hidden{display:none}
+.undo-text{font-size:12px;color:var(--am);flex:1;margin-right:8px}
+.undo-btn{background:rgba(239,159,39,0.18);border:1px solid rgba(239,159,39,0.4);color:var(--am);font-size:12px;padding:4px 12px;border-radius:20px;cursor:pointer;font-family:inherit;white-space:nowrap}
+
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--pd);color:#fff;padding:10px 20px;border-radius:22px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;z-index:999;white-space:nowrap;border:1px solid var(--p)}
+.toast.show{opacity:1}
+.no-results{font-size:13px;color:var(--tm);text-align:center;padding:20px 0}
+
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+input[type=number]{-moz-appearance:textfield}
+select option{background:#231f38}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1>🎮 Game of Life v2.0</h1>
+    <div class="hdr-right">
+      <button class="icon-btn" onclick="switchTab('today')" title="Режим сегодня">📅</button>
+      <button class="icon-btn" onclick="switchTab('stats')" title="Прогресс">📊</button>
+    </div>
+  </div>
+
+  <!-- BALANCE -->
+  <div class="bal-card">
+    <div class="bal-top">
+      <div>
+        <div class="bal-label">Баланс</div>
+        <div class="bal-val" id="bal-display" onclick="toggleBalEdit()" title="Нажми чтобы изменить">100 В</div>
+      </div>
+    </div>
+    <div class="bal-edit-row" id="bal-edit-row">
+      <input class="bal-input" id="bal-input" type="number" placeholder="100"/>
+      <button class="bal-save" onclick="saveBalance()">Сохранить</button>
+      <button class="bal-save" style="background:var(--s2);color:var(--tm)" onclick="toggleBalEdit()">✕</button>
+    </div>
+    <div class="bal-meta">
+      <span>Выполнено: <strong id="meta-done">0</strong></span>
+      <span>Заработано: <strong id="meta-earned">0</strong> В</span>
+      <span>Потрачено: <strong id="meta-spent">0</strong> В</span>
+    </div>
+  </div>
+
+  <!-- LEVEL BAR -->
+  <div class="lvl-section">
+    <div class="lvl-header"><span id="lvl-label">Уровень</span><span id="lvl-pct">0%</span></div>
+    <div class="lvl-bg"><div class="lvl-fill" id="lvl-fill" style="width:0%"></div></div>
+    <div class="lvl-next" id="lvl-next"></div>
+  </div>
+
+  <!-- UNDO -->
+  <div class="undo-bar hidden" id="undo-bar">
+    <span class="undo-text" id="undo-text">Последнее действие</span>
+    <button class="undo-btn" onclick="undo()">↩ Отменить</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('missions')">Миссии</button>
+    <button class="tab" onclick="switchTab('today')">Сегодня</button>
+    <button class="tab" onclick="switchTab('week')">Неделя</button>
+    <button class="tab" onclick="switchTab('rewards')">Награды</button>
+    <button class="tab" onclick="switchTab('stats')">Прогресс</button>
+  </div>
+
+  <!-- MISSIONS TAB -->
+  <div id="tab-missions">
+    <div class="search-row">
+      <input class="search-input" id="search-input" placeholder="🔍 Поиск задач..." oninput="render()"/>
+      <select class="sort-btn" id="sort-select" onchange="render()">
+        <option value="default">По умолчанию</option>
+        <option value="pts-desc">По баллам ↓</option>
+        <option value="pts-asc">По баллам ↑</option>
+        <option value="status">По статусу</option>
+        <option value="name">По алфавиту</option>
+      </select>
+    </div>
+    <div class="filter-row" id="filter-row"></div>
+    <div id="sections-container"></div>
+    <div class="new-sec-row">
+      <input class="new-sec-input" id="new-sec-name" placeholder="Новый уровень миссий..."/>
+      <input class="pts-input" id="new-sec-range" placeholder="В"/>
+      <button class="new-sec-btn" onclick="addSection()">+ Уровень</button>
+    </div>
+  </div>
+
+  <!-- TODAY TAB -->
+  <div id="tab-today" style="display:none">
+    <div class="today-mode">
+      <div class="today-header">
+        <div><div class="today-title">📅 Режим Сегодня</div><div class="today-sub">Фокус на 3–5 главных задачах</div></div>
+        <button class="today-add-btn" onclick="showTodayPicker()">+ Добавить</button>
+      </div>
+      <div class="today-tasks" id="today-tasks-list"></div>
+    </div>
+    <div id="today-picker" style="display:none;margin-top:8px">
+      <div class="search-row"><input class="search-input" id="today-search" placeholder="Найти задачу..." oninput="renderTodayPicker()"/></div>
+      <div id="today-picker-list" style="max-height:300px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- WEEK TAB -->
+  <div id="tab-week" style="display:none">
+    <div class="week-section">
+      <div class="week-header">
+        <span class="week-title">🎯 Цели на неделю</span>
+        <span class="week-bonus" id="week-bonus-label"></span>
+      </div>
+      <div class="week-goals" id="week-goals-list"></div>
+      <div class="week-add-row">
+        <input class="add-input" id="wg-name" placeholder="Цель на неделю..."/>
+        <input class="pts-input" id="wg-pts" type="number" placeholder="В"/>
+        <button class="add-btn" onclick="addWeekGoal()">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REWARDS TAB -->
+  <div id="tab-rewards" style="display:none">
+    <div id="rewards-container"></div>
+    <div class="add-rew-row">
+      <input class="add-input" id="new-rew-name" placeholder="Название награды..."/>
+      <input class="pts-input" id="new-rew-cost" type="number" placeholder="В"/>
+      <button class="add-btn" onclick="addReward()">+</button>
+    </div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div id="tab-stats" style="display:none">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Баланс</div><div class="stat-value pu" id="s-bal">—</div><div class="stat-sub">текущий</div></div>
+      <div class="stat-card"><div class="stat-label">Выполнено</div><div class="stat-value gr" id="s-done">—</div><div class="stat-sub">задач</div></div>
+      <div class="stat-card"><div class="stat-label">Заработано</div><div class="stat-value pu" id="s-earned">—</div><div class="stat-sub">всего В</div></div>
+      <div class="stat-card"><div class="stat-label">Потрачено</div><div class="stat-value am" id="s-spent">—</div><div class="stat-sub">на награды</div></div>
+    </div>
+    <div class="prog-section">
+      <div class="prog-label"><span>Общий прогресс</span><span id="s-pct">0%</span></div>
+      <div class="prog-bg"><div class="prog-fill" id="s-prog" style="width:0%"></div></div>
+      <div class="prog-list" id="s-prog-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const TAGS = ['','urgent','repeat','long','easy'];
+const TAG_LABELS = {'urgent':'Срочно','repeat':'Повтор','long':'Долгая','easy':'Лёгкая'};
+const TAG_CLASS = {'urgent':'tag-urgent','repeat':'tag-repeat','long':'tag-long','easy':'tag-easy'};
+const EMOJIS = ['🏆','🔥','📈','⚡','🍵','🌱'];
+const REWARD_TIERS = [
+  {name:'A++ (10 000 В)',min:10000},
+  {name:'A+ (5000 В)',min:5000},
+  {name:'A (1000–3000 В)',min:1000},
+  {name:'B+ (300–500 В)',min:300},
+  {name:'B (60–200 В)',min:60},
+  {name:'C+ (30–50 В)',min:30},
+  {name:'C (10–20 В)',min:10},
+];
+const LEVEL_REWARDS = [
+  {pts:0,label:'🌱 Новичок'},{pts:50,label:'⚡ Боец'},{pts:150,label:'🔥 Воин'},{pts:500,label:'📈 Эксперт'},
+  {pts:1500,label:'🏆 Мастер'},{pts:5000,label:'💎 Легенда'},{pts:15000,label:'🚀 Бог'}
+];
+
+let lastAction = null, undoTimer = null, activeFilter = 'all', currentTab = 'missions', editingRewardId = null;
+
+const defaultState = {
+  balance:100,earned:0,spent:0,nextId:400,todayIds:[],
+  sections:[
+    {id:1,emoji:'🏆',name:'Миссии A+ (5000 В)',open:true,pinned:false,tasks:[
+      {id:1,name:'Полностью закрыть все долги',pts:5000,done:false,tag:'',pinned:false}
+    ]},
+    {id:2,emoji:'🔥',name:'Миссии A (1000–3000 В)',open:true,pinned:false,tasks:[
+      {id:2,name:'Закрыть Тинькофф',pts:2000,done:false,tag:'',pinned:false},
+      {id:3,name:'Продать бизнес с Митей → выхлоп 200–300к',pts:2000,done:false,tag:'',pinned:false},
+      {id:4,name:'Закрыть Сбербанк',pts:1500,done:false,tag:'',pinned:false}
+    ]},
+    {id:3,emoji:'📈',name:'Миссии B+ (300–500 В)',open:true,pinned:false,tasks:[
+      {id:5,name:'Закрыть Никиту',pts:500,done:false,tag:'urgent',pinned:false},
+      {id:6,name:'Закрыть Альфу',pts:300,done:false,tag:'',pinned:false},
+      {id:7,name:'Найти постоянного клиента на 30к/мес',pts:300,done:false,tag:'',pinned:false}
+    ]},
+    {id:4,emoji:'⚡',name:'Миссии B (100–200 В)',open:false,pinned:false,tasks:[
+      {id:8,name:'Закрыть Митя + Коля',pts:200,done:false,tag:'',pinned:false},
+      {id:9,name:'Закрыть ВТБ',pts:150,done:false,tag:'',pinned:false},
+      {id:10,name:'Создать сайт и тг',pts:150,done:false,tag:'',pinned:false},
+      {id:11,name:'Закрыть кубышку',pts:100,done:false,tag:'',pinned:false},
+      {id:12,name:'Закрыть платёж по квартире',pts:100,done:false,tag:'repeat',pinned:false},
+      {id:13,name:'Заработать 30к за 3–4 смены',pts:100,done:false,tag:'',pinned:false}
+    ]},
+    {id:5,emoji:'🍵',name:'Миссии C+ (30–50 В)',open:false,pinned:false,tasks:[
+      {id:14,name:'Провести первого клиента на 10к+',pts:50,done:false,tag:'',pinned:false},
+      {id:15,name:'Отложить на учёбу 12к',pts:50,done:false,tag:'',pinned:false},
+      {id:16,name:'Заработать 25к за 3 смены',pts:50,done:false,tag:'',pinned:false},
+      {id:17,name:'Свидание 10–15к',pts:50,done:false,tag:'',pinned:false},
+      {id:18,name:'Купить абонемент в зал',pts:40,done:false,tag:'',pinned:false},
+      {id:19,name:'Заплатить проценты Тинькофф',pts:30,done:false,tag:'repeat',pinned:false},
+      {id:20,name:'Записаться к Лору',pts:30,done:false,tag:'urgent',pinned:false},
+      {id:21,name:'Свидание 5к',pts:30,done:false,tag:'',pinned:false}
+    ]},
+    {id:6,emoji:'🌱',name:'Миссии C (5–20 В)',open:false,pinned:false,tasks:[
+      {id:22,name:'Сводить Соню по врачам',pts:20,done:false,tag:'',pinned:false},
+      {id:23,name:'Записаться к неврологу',pts:20,done:false,tag:'',pinned:false},
+      {id:24,name:'УЗИ ОБП',pts:15,done:false,tag:'',pinned:false},
+      {id:25,name:'Сходить к урологу',pts:15,done:false,tag:'',pinned:false},
+      {id:26,name:'Проверить ТТГ',pts:15,done:false,tag:'',pinned:false},
+      {id:27,name:'Сделать УЗИ почек',pts:15,done:false,tag:'',pinned:false},
+      {id:28,name:'ЭНМГ',pts:15,done:false,tag:'',pinned:false},
+      {id:29,name:'Заплатить проценты Никита',pts:15,done:false,tag:'repeat',pinned:false},
+      {id:30,name:'Уделить час нейросетям',pts:15,done:false,tag:'repeat',pinned:false},
+      {id:31,name:'Заплатить проценты Сбер',pts:10,done:false,tag:'repeat',pinned:false},
+      {id:32,name:'Прочитать 30 страниц «Делай просто»',pts:10,done:true,tag:'easy',pinned:false},
+      {id:33,name:'Сделать 15х30*3 за день (пресс + отжимания)',pts:10,done:false,tag:'repeat',pinned:false},
+      {id:34,name:'Прочесть и конспектировать 30 стр. по маркетингу',pts:10,done:false,tag:'long',pinned:false},
+      {id:35,name:'Заплатить коммуналку',pts:5,done:false,tag:'repeat',pinned:false}
+    ]}
+  ],
+  rewards:[
+    {id:101,name:'Покупка машины',cost:10000},
+    {id:102,name:'Поездка на отдых с девушкой',cost:5000},
+    {id:103,name:'Личные покупки 10–20к',cost:1000},
+    {id:104,name:'Нож-бабочка 30к',cost:3000},
+    {id:105,name:'Купить скинов на 20к',cost:2000},
+    {id:106,name:'Сумка Chingate',cost:300},
+    {id:107,name:'Одежда срочная до 5к',cost:100},
+    {id:108,name:'Футболка дороже 2к',cost:100},
+    {id:109,name:'Одежда до 3к',cost:80},
+    {id:110,name:'Новая сумка',cost:65},
+    {id:111,name:'5 часов CS',cost:60},
+    {id:112,name:'Футболка до 1000',cost:50},
+    {id:113,name:'Чайник проливной',cost:30},
+    {id:114,name:'Переходник для Mac',cost:30},
+    {id:115,name:'Пиалы для чая',cost:20},
+    {id:116,name:'Китайский чай',cost:15}
+  ],
+  weekGoals:[]
+};
+
+let state;
+try{const s=localStorage.getItem('gol_v4');state=s?JSON.parse(s):null;}catch(e){state=null;}
+if(!state){
+  state=JSON.parse(JSON.stringify(defaultState));
+  state.sections.forEach(s=>s.tasks.forEach(t=>{if(t.done){state.balance+=t.pts;state.earned+=t.pts;}}));
+  save();
+}
+
+function save(){try{localStorage.setItem('gol_v4',JSON.stringify(state));}catch(e){}}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+
+// ── BALANCE EDIT ──
+function toggleBalEdit(){
+  const row=document.getElementById('bal-edit-row');
+  row.classList.toggle('show');
+  if(row.classList.contains('show')){
+    document.getElementById('bal-input').value=state.balance;
+    document.getElementById('bal-input').focus();
+  }
+}
+function saveBalance(){
+  const v=parseInt(document.getElementById('bal-input').value);
+  if(isNaN(v))return;
+  state.balance=v;
+  document.getElementById('bal-edit-row').classList.remove('show');
+  save();render();toast('Баланс обновлён');
+}
+
+// ── UNDO ──
+function showUndo(msg){
+  const b=document.getElementById('undo-bar');
+  document.getElementById('undo-text').textContent=msg;
+  b.classList.remove('hidden');
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{b.classList.add('hidden');lastAction=null;},6000);
+}
+function undo(){
+  if(!lastAction)return;
+  const{type,data}=lastAction;
+  if(type==='toggle'){
+    const sec=state.sections.find(s=>s.id===data.secId);
+    const task=sec&&sec.tasks.find(t=>t.id===data.taskId);
+    if(!task)return;
+    task.done=!task.done;
+    const d=task.done?task.pts:-task.pts;
+    state.balance+=d;state.earned+=d;
+  } else if(type==='spend'){
+    state.balance+=data.cost;state.spent-=data.cost;
+  } else if(type==='weekGoal'){
+    const wg=state.weekGoals.find(g=>g.id===data.id);
+    if(!wg)return;
+    wg.done=!wg.done;
+    const d=wg.done?wg.pts:-wg.pts;
+    state.balance+=d;state.earned+=d;
+  }
+  lastAction=null;
+  document.getElementById('undo-bar').classList.add('hidden');
+  save();render();toast('↩ Отменено');
+}
+
+// ── TABS ──
+function switchTab(tab){
+  currentTab=tab;
+  ['missions','today','week','rewards','stats'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===tab?'':'none';
+  });
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',['missions','today','week','rewards','stats'][i]===tab);
+  });
+  if(tab==='stats')renderStats();
+  if(tab==='today')renderToday();
+  if(tab==='week')renderWeek();
+  if(tab==='rewards')renderRewards();
+}
+
+// ── LEVEL BAR ──
+function updateLevelBar(){
+  const e=state.earned;
+  let cur=LEVEL_REWARDS[0],nxt=LEVEL_REWARDS[1];
+  for(let i=0;i<LEVEL_REWARDS.length-1;i++){
+    if(e>=LEVEL_REWARDS[i].pts&&e<LEVEL_REWARDS[i+1].pts){cur=LEVEL_REWARDS[i];nxt=LEVEL_REWARDS[i+1];break;}
+    if(e>=LEVEL_REWARDS[LEVEL_REWARDS.length-1].pts){cur=LEVEL_REWARDS[LEVEL_REWARDS.length-1];nxt=null;break;}
+  }
+  document.getElementById('lvl-label').textContent=cur.label;
+  if(nxt){
+    const pct=Math.round((e-cur.pts)/(nxt.pts-cur.pts)*100);
+    document.getElementById('lvl-pct').textContent=pct+'%';
+    document.getElementById('lvl-fill').style.width=pct+'%';
+    document.getElementById('lvl-next').innerHTML='До <span>'+nxt.label+'</span>: '+(nxt.pts-e)+' В';
+  } else {
+    document.getElementById('lvl-pct').textContent='MAX';
+    document.getElementById('lvl-fill').style.width='100%';
+    document.getElementById('lvl-next').textContent='Максимальный уровень достигнут 🎉';
+  }
+}
+
+// ── FILTERS ──
+function renderFilters(){
+  const filters=[
+    {id:'all',label:'Все'},
+    {id:'pinned',label:'📌 Закреп'},
+    {id:'urgent',label:'🔴 Срочные'},
+    {id:'repeat',label:'🔁 Повтор'},
+    {id:'long',label:'⏳ Долгие'},
+    {id:'easy',label:'✅ Лёгкие'},
+    {id:'today-only',label:'📅 На сегодня'},
+    {id:'undone',label:'Не выполнено'},
+  ];
+  const row=document.getElementById('filter-row');
+  row.innerHTML='';
+  filters.forEach(f=>{
+    const chip=document.createElement('div');
+    chip.className='chip'+(activeFilter===f.id?' active':'');
+    chip.textContent=f.label;
+    chip.onclick=()=>{activeFilter=f.id;render();};
+    row.appendChild(chip);
+  });
+}
+
+// ── TASK FILTER+SORT ──
+function filterTasks(tasks){
+  const q=(document.getElementById('search-input')||{}).value?.toLowerCase()||'';
+  return tasks.filter(t=>{
+    if(q&&!t.name.toLowerCase().includes(q))return false;
+    if(activeFilter==='pinned')return t.pinned;
+    if(activeFilter==='urgent')return t.tag==='urgent';
+    if(activeFilter==='repeat')return t.tag==='repeat';
+    if(activeFilter==='long')return t.tag==='long';
+    if(activeFilter==='easy')return t.tag==='easy';
+    if(activeFilter==='today-only')return state.todayIds.includes(t.id);
+    if(activeFilter==='undone')return !t.done;
+    return true;
+  });
+}
+function sortTasks(tasks){
+  const s=(document.getElementById('sort-select')||{}).value||'default';
+  const arr=[...tasks];
+  if(s==='pts-desc')arr.sort((a,b)=>b.pts-a.pts);
+  else if(s==='pts-asc')arr.sort((a,b)=>a.pts-b.pts);
+  else if(s==='status')arr.sort((a,b)=>a.done-b.done);
+  else if(s==='name')arr.sort((a,b)=>a.name.localeCompare(b.name));
+  arr.sort((a,b)=>b.pinned-a.pinned);
+  return arr;
+}
+
+// ── SECTIONS ──
+function toggleSection(id){const s=state.sections.find(s=>s.id===id);if(s){s.open=!s.open;save();renderSections();}}
+function pinSection(id,e){e.stopPropagation();const s=state.sections.find(s=>s.id===id);if(s){s.pinned=!s.pinned;save();renderSections();}}
+
+function toggleTask(secId,taskId){
+  const sec=state.sections.find(s=>s.id===secId);
+  const task=sec&&sec.tasks.find(t=>t.id===taskId);
+  if(!task)return;
+  task.done=!task.done;
+  const d=task.done?task.pts:-task.pts;
+  state.balance+=d;state.earned+=d;
+  lastAction={type:'toggle',data:{secId,taskId}};
+  const lbl=task.name.length>28?task.name.substring(0,28)+'…':task.name;
+  if(task.done){toast('+'+task.pts+' В! 🎯');showUndo('Выполнено: '+lbl);}
+  else showUndo('Снято: '+lbl);
+  save();render();
+}
+
+function pinTask(secId,taskId,e){
+  e.stopPropagation();
+  const sec=state.sections.find(s=>s.id===secId);
+  const task=sec&&sec.tasks.find(t=>t.id===taskId);
+  if(task){task.pinned=!task.pinned;save();renderSections();}
+}
+
+function deleteTask(secId,taskId){
+  const sec=state.sections.find(s=>s.id===secId);if(!sec)return;
+  const task=sec.tasks.find(t=>t.id===taskId);
+  if(task&&task.done){state.balance-=task.pts;state.earned-=task.pts;}
+  sec.tasks=sec.tasks.filter(t=>t.id!==taskId);
+  state.todayIds=state.todayIds.filter(id=>id!==taskId);
+  save();render();
+}
+
+function addTaskToSection(secId){
+  const ni=document.getElementById('tn-'+secId);
+  const pi=document.getElementById('tp-'+secId);
+  const ti=document.getElementById('tt-'+secId);
+  const name=ni.value.trim();
+  const pts=parseInt(pi.value)||10;
+  const tag=ti?ti.value:'';
+  if(!name)return;
+  const sec=state.sections.find(s=>s.id===secId);
+  sec.tasks.push({id:state.nextId++,name,pts,done:false,tag,pinned:false});
+  ni.value='';pi.value='';if(ti)ti.value='';
+  save();render();
+}
+
+function addSection(){
+  const n=document.getElementById('new-sec-name').value.trim();
+  const r=document.getElementById('new-sec-range').value.trim();
+  if(!n)return;
+  const emoji=EMOJIS[state.sections.length%EMOJIS.length];
+  state.sections.push({id:state.nextId++,emoji,name:r?n+' ('+r+' В)':n,open:true,pinned:false,tasks:[]});
+  document.getElementById('new-sec-name').value='';
+  document.getElementById('new-sec-range').value='';
+  save();render();
+}
+
+function renderSections(){
+  const container=document.getElementById('sections-container');
+  container.innerHTML='';
+  const q=(document.getElementById('search-input')||{}).value?.toLowerCase()||'';
+  const searching=q.length>0||activeFilter!=='all';
+
+  let secs=[...state.sections].sort((a,b)=>b.pinned-a.pinned);
+
+  secs.forEach(sec=>{
+    const filteredTasks=filterTasks(sec.tasks);
+    const sortedTasks=sortTasks(filteredTasks);
+    const doneCnt=sec.tasks.filter(t=>t.done).length;
+    const leftCnt=sec.tasks.filter(t=>!t.done).length;
+    if(searching&&sortedTasks.length===0)return;
+
+    const wrap=document.createElement('div');wrap.className='section';
+    const isOpen=sec.open||searching;
+
+    const hdr=document.createElement('div');
+    hdr.className='sec-hdr'+(isOpen?'':' closed');
+    hdr.innerHTML=`
+      <span class="sec-pin${sec.pinned?' pinned':''}" onclick="pinSection(${sec.id},event)" title="${sec.pinned?'Открепить':'Закрепить'}">📌</span>
+      <span class="sec-title">${sec.emoji} ${sec.name}</span>
+      <span class="sec-meta">
+        ${leftCnt>0?'<span class="sec-left">'+leftCnt+' ост.</span>':''}
+        ${doneCnt>0?'<span class="sec-done">✓'+doneCnt+'</span>':''}
+        <span class="sec-cnt">${sec.tasks.length}</span>
+        <span class="sec-arrow ${isOpen?'open':''}">▶</span>
+      </span>
+    `;
+    hdr.onclick=(e)=>{if(e.target.classList.contains('sec-pin'))return;toggleSection(sec.id);};
+    wrap.appendChild(hdr);
+
+    if(isOpen){
+      const tw=document.createElement('div');tw.className='tasks';
+      sortedTasks.forEach(task=>{
+        const row=document.createElement('div');
+        row.className='task-item'+(task.done?' done':'')+(task.pinned?' pinned-task':'');
+        const tagHtml=task.tag?`<span class="tag ${TAG_CLASS[task.tag]}">${TAG_LABELS[task.tag]}</span>`:'';
+        const todayMark=state.todayIds.includes(task.id)?'<span class="tag tag-easy">сегодня</span>':'';
+        row.innerHTML=`
+          <div class="checkbox${task.done?' checked':''}" onclick="toggleTask(${sec.id},${task.id})"></div>
+          <span class="task-name">${task.name}</span>
+          <div class="task-tags">${tagHtml}${todayMark}</div>
+          <span class="task-pts-badge">${task.pts} В</span>
+          <div class="task-actions">
+            <span class="task-pin-btn${task.pinned?' active':''}" onclick="pinTask(${sec.id},${task.id},event)" title="Закрепить">📌</span>
+            <span class="task-del" onclick="deleteTask(${sec.id},${task.id})">×</span>
+          </div>
+        `;
+        tw.appendChild(row);
+      });
+      const addRow=document.createElement('div');addRow.className='add-row';
+      addRow.innerHTML=`
+        <input class="add-input" id="tn-${sec.id}" placeholder="Новая задача..." onkeydown="if(event.key==='Enter')addTaskToSection(${sec.id})"/>
+        <input class="pts-input" id="tp-${sec.id}" type="number" placeholder="В"/>
+        <select class="tag-select" id="tt-${sec.id}">
+          <option value="">Тег</option>
+          <option value="urgent">Срочно</option>
+          <option value="repeat">Повтор</option>
+          <option value="long">Долгая</option>
+          <option value="easy">Лёгкая</option>
+        </select>
+        <button class="add-btn" onclick="addTaskToSection(${sec.id})">+</button>
+      `;
+      tw.appendChild(addRow);
+      wrap.appendChild(tw);
+    }
+    container.appendChild(wrap);
+  });
+
+  if(container.children.length===0){
+    container.innerHTML='<div class="no-results">Задачи не найдены</div>';
+  }
+}
+
+// ── TODAY ──
+function showTodayPicker(){
+  const p=document.getElementById('today-picker');
+  p.style.display=p.style.display==='none'?'':'none';
+  renderTodayPicker();
+}
+function renderTodayPicker(){
+  const q=(document.getElementById('today-search')||{}).value?.toLowerCase()||'';
+  const list=document.getElementById('today-picker-list');list.innerHTML='';
+  let found=false;
+  state.sections.forEach(sec=>{
+    sec.tasks.filter(t=>!t.done&&!state.todayIds.includes(t.id)).forEach(t=>{
+      if(q&&!t.name.toLowerCase().includes(q))return;
+      found=true;
+      const row=document.createElement('div');
+      row.className='task-item';
+      row.style.cssText='cursor:pointer;border-radius:10px;margin-bottom:6px;border:1px solid var(--bd)';
+      row.innerHTML=`<span class="task-name" style="font-size:13px">${t.name}</span><span class="task-pts-badge">${t.pts} В</span>`;
+      row.onclick=()=>{
+        if(state.todayIds.length>=5){toast('Максимум 5 задач на сегодня');return;}
+        state.todayIds.push(t.id);save();renderToday();renderTodayPicker();
+      };
+      list.appendChild(row);
+    });
+  });
+  if(!found)list.innerHTML='<div class="no-results">Нет доступных задач</div>';
+}
+function renderToday(){
+  const list=document.getElementById('today-tasks-list');list.innerHTML='';
+  if(state.todayIds.length===0){
+    list.innerHTML='<div class="today-empty">Добавь 3–5 главных задач на сегодня</div>';return;
+  }
+  state.todayIds.forEach(tid=>{
+    let task=null,secId=null;
+    state.sections.forEach(s=>{const t=s.tasks.find(t=>t.id===tid);if(t){task=t;secId=s.id;}});
+    if(!task)return;
+    const row=document.createElement('div');row.className='today-task'+(task.done?' done':'');
+    row.innerHTML=`
+      <div class="checkbox${task.done?' checked':''}" onclick="toggleTask(${secId},${task.id});renderToday()"></div>
+      <span class="task-name">${task.name}</span>
+      <span class="task-pts-badge">${task.pts} В</span>
+      <span class="today-remove" onclick="removeTodayTask(${tid})">×</span>
+    `;
+    list.appendChild(row);
+  });
+}
+function removeTodayTask(id){state.todayIds=state.todayIds.filter(i=>i!==id);save();renderToday();}
+
+// ── WEEK GOALS ──
+function addWeekGoal(){
+  const n=document.getElementById('wg-name').value.trim();
+  const p=parseInt(document.getElementById('wg-pts').value)||20;
+  if(!n)return;
+  state.weekGoals.push({id:state.nextId++,name:n,pts:p,done:false});
+  document.getElementById('wg-name').value='';document.getElementById('wg-pts').value='';
+  save();renderWeek();
+}
+function toggleWeekGoal(id){
+  const wg=state.weekGoals.find(g=>g.id===id);if(!wg)return;
+  wg.done=!wg.done;
+  const d=wg.done?wg.pts:-wg.pts;state.balance+=d;state.earned+=d;
+  lastAction={type:'weekGoal',data:{id}};
+  if(wg.done){toast('🎯 Недельная цель: +'+wg.pts+' В!');showUndo('Цель: '+wg.name.substring(0,25));}
+  save();render();
+}
+function deleteWeekGoal(id){state.weekGoals=state.weekGoals.filter(g=>g.id!==id);save();renderWeek();}
+function renderWeek(){
+  const allDone=state.weekGoals.length>0&&state.weekGoals.every(g=>g.done);
+  const bonus=state.weekGoals.reduce((a,g)=>a+g.pts,0);
+  document.getElementById('week-bonus-label').textContent=
+    allDone?'🏆 Всё выполнено! +'+bonus+' В':'Бонус за все: '+(bonus?'+'+bonus+' В':'—');
+  const list=document.getElementById('week-goals-list');list.innerHTML='';
+  if(state.weekGoals.length===0){list.innerHTML='<div class="today-empty">Поставь цели на неделю</div>';return;}
+  state.weekGoals.forEach(g=>{
+    const row=document.createElement('div');row.className='week-goal'+(g.done?' done':'');
+    row.innerHTML=`
+      <div class="checkbox${g.done?' checked':''}" onclick="toggleWeekGoal(${g.id})"></div>
+      <span class="week-goal-name" style="${g.done?'text-decoration:line-through;opacity:.5':''}">${g.name}</span>
+      <span class="week-goal-pts">${g.pts} В</span>
+      <span class="week-goal-del" onclick="deleteWeekGoal(${g.id})">×</span>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ── REWARDS ──
+function spendReward(id){
+  const r=state.rewards.find(r=>r.id===id);if(!r||state.balance<r.cost)return;
+  state.balance-=r.cost;state.spent+=r.cost;
+  lastAction={type:'spend',data:{id,cost:r.cost}};
+  toast('🎁 '+r.name);showUndo('Потрачено: '+r.name.substring(0,25));
+  save();render();
+}
+function startEditReward(id){
+  editingRewardId=editingRewardId===id?null:id;renderRewards();
+}
+function saveEditReward(id){
+  const r=state.rewards.find(r=>r.id===id);if(!r)return;
+  const n=document.getElementById('ren-'+id).value.trim();
+  const c=parseInt(document.getElementById('rec-'+id).value);
+  if(n)r.name=n;if(!isNaN(c))r.cost=c;
+  editingRewardId=null;save();renderRewards();toast('Награда обновлена');
+}
+function addReward(){
+  const n=document.getElementById('new-rew-name').value.trim();
+  const c=parseInt(document.getElementById('new-rew-cost').value)||10;
+  if(!n)return;
+  state.rewards.push({id:state.nextId++,name:n,cost:c});
+  document.getElementById('new-rew-name').value='';document.getElementById('new-rew-cost').value='';
+  save();renderRewards();
+}
+function renderRewards(){
+  const c=document.getElementById('rewards-container');c.innerHTML='';
+  const sorted=[...state.rewards].sort((a,b)=>b.cost-a.cost);
+  const tiers=REWARD_TIERS.map(t=>({...t,items:[]}));
+  sorted.forEach(r=>{
+    const tier=tiers.find(t=>r.cost>=t.min)||tiers[tiers.length-1];
+    tier.items.push(r);
+  });
+  tiers.forEach(tier=>{
+    if(!tier.items.length)return;
+    const lbl=document.createElement('div');lbl.className='rew-tier-hdr';lbl.textContent=tier.name;c.appendChild(lbl);
+    tier.items.forEach(r=>{
+      const isEditing=editingRewardId===r.id;
+      const wrap=document.createElement('div');wrap.className='rew-item';
+      if(isEditing){
+        wrap.innerHTML=`
+          <input class="rew-cost-input" id="rec-${r.id}" type="number" value="${r.cost}"/>
+          <input class="rew-name-input" id="ren-${r.id}" value="${r.name}"/>
+          <button class="rew-save-btn" onclick="saveEditReward(${r.id})">✓</button>
+          <button class="spend-btn" style="background:var(--s2);border-color:var(--bd);color:var(--tm)" onclick="startEditReward(${r.id})">✕</button>
+        `;
+      } else {
+        wrap.innerHTML=`
+          <span class="rew-cost" onclick="startEditReward(${r.id})" title="Нажми чтобы изменить">${r.cost} В</span>
+          <span class="rew-name">${r.name}</span>
+          <button class="spend-btn" onclick="spendReward(${r.id})" ${state.balance<r.cost?'disabled':''}>Забрать</button>
+        `;
+      }
+      c.appendChild(wrap);
+    });
+  });
+}
+
+// ── STATS ──
+function renderStats(){
+  const total=state.sections.reduce((a,s)=>a+s.tasks.length,0);
+  const done=state.sections.reduce((a,s)=>a+s.tasks.filter(t=>t.done).length,0);
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('s-bal').textContent=state.balance+' В';
+  document.getElementById('s-done').textContent=done;
+  document.getElementById('s-earned').textContent=state.earned+' В';
+  document.getElementById('s-spent').textContent=state.spent+' В';
+  document.getElementById('s-pct').textContent=pct+'%';
+  document.getElementById('s-prog').style.width=pct+'%';
+  const list=document.getElementById('s-prog-list');list.innerHTML='';
+  state.sections.forEach(sec=>{
+    const t=sec.tasks.length,d=sec.tasks.filter(t=>t.done).length;
+    const p=t?Math.round(d/t*100):0;
+    const row=document.createElement('div');row.className='prog-row';
+    row.innerHTML=`
+      <span class="prog-emoji">${sec.emoji}</span>
+      <span class="prog-name">${sec.name.replace('Миссии ','')}</span>
+      <div class="prog-bar"><div class="prog-bar-f" style="width:${p}%"></div></div>
+      <span class="prog-pct">${d}/${t}</span>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ── MAIN RENDER ──
+function render(){
+  const done=state.sections.reduce((a,s)=>a+s.tasks.filter(t=>t.done).length,0);
+  document.getElementById('bal-display').textContent=state.balance+' В';
+  document.getElementById('meta-done').textContent=done;
+  document.getElementById('meta-earned').textContent=state.earned;
+  document.getElementById('meta-spent').textContent=state.spent;
+  updateLevelBar();
+  renderFilters();
+  renderSections();
+  renderRewards();
+  if(currentTab==='stats')renderStats();
+  if(currentTab==='today')renderToday();
+  if(currentTab==='week')renderWeek();
+}
+
+render();
+</script>
+</body>
+</html>
